@@ -1,0 +1,19 @@
+{
+  "roi": [
+    0.05,
+    0.2,
+    0.95,
+    0.8
+  ],
+  "linea": 0.55,
+  "direccion": "izq_der",
+  "modo": "fondo",
+  "umbral_fondo": 32,
+  "s_min": 70,
+  "v_min": 50,
+  "area_min": 2500,
+  "area_max": 250000,
+  "marca_v_rel": 0.55,
+  "marca_ratio_min": 0.012,
+  "ancho_proceso": 960
+}

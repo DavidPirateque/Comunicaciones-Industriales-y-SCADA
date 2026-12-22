@@ -1,0 +1,10 @@
+# Visión de máquina — Reto Final SCADA UNAL 2026-2
+# Python 3.10 a 3.12 recomendado (mediapipe 0.10.14 no soporta 3.13)
+opencv-python
+numpy
+flask
+flask-cors
+requests
+ultralytics          # YOLOv8-face (servidor_rostros.py)
+keras-facenet        # FaceNet (servidor_rostros.py) — instala TensorFlow
+mediapipe==0.10.21   # vision_dedos.py (usa mp.solutions; 0.10.14 ya no existe para Windows py3.12)
