@@ -4,7 +4,7 @@ Integración de una celda robotizada real con una planta simulada, un SCADA en N
 
 [Proyecto interactivo](https://davidpirateque.github.io/Comunicaciones-Industriales-y-SCADA/Reto-Final/) · [Video](https://youtu.be/2btzGC-rByQ) · [Guía (PDF)](Guia.pdf) · [GRAFCET (PDF)](Grafcet.pdf)
 
-![Robot delta con cámara](imagenes/delta.jpg)
+![Gemelo digital del robot delta](imagenes/delta.jpg)
 
 ## Cómo funciona
 
