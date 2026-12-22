@@ -1,0 +1,391 @@
+[
+    {
+        "id": "b97b856759bc1db1",
+        "type": "tab",
+        "label": "Puente SCADA (EtherNet/IP ↔ MQTT)",
+        "disabled": false,
+        "info": "Corre en el PC de Factory IO. Lee el PLC ProyectoF (Logix Emulate) por EtherNet/IP y lo publica por MQTT al SCADA;\nrecibe del SCADA las escrituras (solo los tags SC_ permitidos). Broker: el mismo del SCADA.",
+        "env": []
+    },
+    {
+        "id": "03eb2e56b99b7047",
+        "type": "eth-ip endpoint",
+        "address": "127.0.0.1",
+        "slot": "2",
+        "cycletime": 500,
+        "name": "Emulate ProyectoF (puente SCADA)",
+        "vartable": {
+            "": {
+                "SC_HS_100_START": {
+                    "type": "BOOL"
+                },
+                "SC_HS_100_STOP": {
+                    "type": "BOOL"
+                },
+                "SC_HS_100_REST": {
+                    "type": "BOOL"
+                },
+                "SC_HS_100_Manual": {
+                    "type": "BOOL"
+                },
+                "SC_HS_100_Automatico": {
+                    "type": "BOOL"
+                },
+                "SC_P1": {
+                    "type": "BOOL"
+                },
+                "SC_PP1": {
+                    "type": "SINT"
+                },
+                "SC_PP2": {
+                    "type": "SINT"
+                }
+            },
+            "MainProgram": {
+                "F_IL_PBSTAR": {
+                    "type": "BOOL"
+                },
+                "F_IL_LINEA1": {
+                    "type": "BOOL"
+                },
+                "F_IL_LINEA2": {
+                    "type": "BOOL"
+                },
+                "F_HS_EmerStop": {
+                    "type": "BOOL"
+                },
+                "F_HS_Start": {
+                    "type": "BOOL"
+                },
+                "F_HS_Stop": {
+                    "type": "BOOL"
+                },
+                "F_HS_Reset": {
+                    "type": "BOOL"
+                },
+                "F_Automatico": {
+                    "type": "BOOL"
+                },
+                "F_CV101_01": {
+                    "type": "BOOL"
+                },
+                "F_CV102_01": {
+                    "type": "BOOL"
+                },
+                "F_Emisor_P1": {
+                    "type": "BOOL"
+                },
+                "F_Emisor_P2": {
+                    "type": "BOOL"
+                },
+                "F_SB_102_01": {
+                    "type": "BOOL"
+                },
+                "F_YS101_01": {
+                    "type": "BOOL"
+                },
+                "F_YS101_02": {
+                    "type": "BOOL"
+                },
+                "F_YS101_06": {
+                    "type": "BOOL"
+                },
+                "F_YS102_01": {
+                    "type": "BOOL"
+                },
+                "F_YS102_05": {
+                    "type": "BOOL"
+                }
+            }
+        }
+    },
+    {
+        "id": "1ff7bfe7c60b96ee",
+        "type": "mqtt-broker",
+        "name": "Broker MQTT celda",
+        "broker": "localhost",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 30,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "celda/cainabel/puente/estado",
+        "birthQos": "1",
+        "birthRetain": "true",
+        "birthPayload": "online",
+        "birthMsg": {},
+        "closeTopic": "celda/cainabel/puente/estado",
+        "closeQos": "1",
+        "closeRetain": "true",
+        "closePayload": "offline",
+        "closeMsg": {},
+        "willTopic": "celda/cainabel/puente/estado",
+        "willQos": "1",
+        "willRetain": "true",
+        "willPayload": "offline",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": 0
+    },
+    {
+        "id": "f7b9456d592557c4",
+        "type": "function",
+        "z": "b97b856759bc1db1",
+        "x": 470,
+        "y": 120,
+        "wires": [],
+        "name": "Guardar valores del PLC",
+        "outputs": 1,
+        "func": "// eth-ip in (modo 'all') entrega {nombreTag: valor}; los de programa vienen como Program:MainProgram.Tag\nconst v = msg.payload || {};\nflow.set('vals', Object.assign(flow.get('vals') || {}, v)); flow.set('t_plc', Date.now());\nnode.status({ fill: 'green', shape: 'dot', text: Object.keys(flow.get('vals')).length + ' tags · ' + new Date().toLocaleTimeString('es-CO') });\nreturn null;"
+    },
+    {
+        "id": "0bf2afab523bdbc8",
+        "type": "eth-ip in",
+        "z": "b97b856759bc1db1",
+        "x": 200,
+        "y": 120,
+        "wires": [
+            [
+                "f7b9456d592557c4"
+            ]
+        ],
+        "endpoint": "03eb2e56b99b7047",
+        "mode": "all",
+        "variable": "",
+        "program": "",
+        "name": "PLC · todos los tags"
+    },
+    {
+        "id": "6b7536c8c35f1a9c",
+        "type": "function",
+        "z": "b97b856759bc1db1",
+        "x": 470,
+        "y": 60,
+        "wires": [],
+        "name": "Estado EtherNet/IP",
+        "outputs": 1,
+        "func": "// verde = online; rojo/amarillo/anillo = offline, conectando o valores malos\nconst st = msg.status || {};\nconst ok = st.fill === 'green';\nconst ant = flow.get('eip') || {};\nflow.set('eip', { ok, texto: ok ? 'online' : String(st.text || 'offline'), t: ok === ant.ok && ant.t ? ant.t : Date.now() });\nnode.status({ fill: ok ? 'green' : 'red', shape: 'dot', text: ok ? 'PLC online' : 'PLC ' + (st.text || 'offline') });\nreturn null;"
+    },
+    {
+        "id": "146ce791204795b4",
+        "type": "status",
+        "z": "b97b856759bc1db1",
+        "x": 200,
+        "y": 60,
+        "wires": [
+            [
+                "6b7536c8c35f1a9c"
+            ]
+        ],
+        "name": "Conexión PLC",
+        "scope": [
+            "0bf2afab523bdbc8"
+        ]
+    },
+    {
+        "id": "308aebbccbf792b8",
+        "type": "mqtt out",
+        "z": "b97b856759bc1db1",
+        "x": 1060,
+        "y": 200,
+        "wires": [],
+        "name": "MQTT · estado PLC",
+        "topic": "celda/cainabel/plc/estado",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "1ff7bfe7c60b96ee"
+    },
+    {
+        "id": "aa0581808f7150ed",
+        "type": "mqtt out",
+        "z": "b97b856759bc1db1",
+        "x": 1060,
+        "y": 260,
+        "wires": [],
+        "name": "MQTT · conteo Factory IO",
+        "topic": "celda/cainabel/factoryio/conteo",
+        "qos": "1",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "1ff7bfe7c60b96ee"
+    },
+    {
+        "id": "ab403b6a7bf4c688",
+        "type": "function",
+        "z": "b97b856759bc1db1",
+        "x": 800,
+        "y": 220,
+        "wires": [
+            [
+                "308aebbccbf792b8"
+            ],
+            [
+                "aa0581808f7150ed"
+            ]
+        ],
+        "name": "Publicar al SCADA",
+        "outputs": 2,
+        "func": "const TOPICO = '[ProyectoF]';\nconst v = flow.get('vals') || {}, t = flow.get('t_plc') || 0, now = Date.now();\nif (!Object.keys(v).length) { node.status({ fill: 'yellow', shape: 'ring', text: 'esperando datos del PLC (EtherNet/IP)' }); return null; }\n// 'eth-ip in' en modo 'all' solo emite cuando algo cambia: la salud de la conexión la da el estado del endpoint\nconst eip = flow.get('eip') || { ok: false, texto: 'conectando', t: now };\nif (!eip.ok) {\n  const s = Math.round((now - eip.t) / 1000);\n  node.status({ fill: 'red', shape: 'ring', text: 'EtherNet/IP ' + eip.texto + ' hace ' + s + ' s' });\n  return [{ payload: { error: 'EtherNet/IP ' + eip.texto + ' hace ' + s + ' s: revisar Emulate en Run (slot 2)', ts: now, v: 2, vivo: false } }, null];\n}\nconst resultados = Object.entries(v).map(([k, x]) => ({ itemID: TOPICO + k, value: typeof x === 'boolean' ? x : Number(x), quality: 192 }));\nlet cnt = null;\nconst c = { producto1: Number(v.SC_PP1 ?? 0), producto2: Number(v.SC_PP2 ?? 0), abel_fin: !!v.SC_P1,\n            marcha: !!v['Program:MainProgram.F_IL_PBSTAR'], ts: now };\nc.total = c.producto1 + c.producto2;\nconst firma = [c.producto1, c.producto2, c.abel_fin, c.marcha].join('|');\nif (firma !== context.get('firma') || now - (context.get('t') || 0) > 10000) { context.set('firma', firma); context.set('t', now); cnt = { payload: c }; }\nnode.status({ fill: 'green', shape: 'dot', text: `P1 ${c.producto1} · P2 ${c.producto2} · Abel ${c.abel_fin ? 'fin' : '—'}` });\nreturn [{ payload: { resultados, ts: now, ms: now - t, v: 2, vivo: true } }, cnt];"
+    },
+    {
+        "id": "36fce15645a74f43",
+        "type": "inject",
+        "z": "b97b856759bc1db1",
+        "x": 560,
+        "y": 220,
+        "wires": [
+            [
+                "ab403b6a7bf4c688"
+            ]
+        ],
+        "name": "Cada 500 ms",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "0.5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "3",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date"
+    },
+    {
+        "id": "95ad3408425bb045",
+        "type": "mqtt out",
+        "z": "b97b856759bc1db1",
+        "x": 1060,
+        "y": 560,
+        "wires": [],
+        "name": "MQTT · ack escritura",
+        "topic": "celda/cainabel/plc/escribir/ack",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "1ff7bfe7c60b96ee"
+    },
+    {
+        "id": "82fa8e4e4ed52e6c",
+        "type": "eth-ip out",
+        "z": "b97b856759bc1db1",
+        "x": 1060,
+        "y": 340,
+        "wires": [],
+        "endpoint": "03eb2e56b99b7047",
+        "variable": "SC_HS_100_START",
+        "program": "",
+        "name": "SC_HS_100_START"
+    },
+    {
+        "id": "c2e490aa2fba281a",
+        "type": "eth-ip out",
+        "z": "b97b856759bc1db1",
+        "x": 1060,
+        "y": 376,
+        "wires": [],
+        "endpoint": "03eb2e56b99b7047",
+        "variable": "SC_HS_100_STOP",
+        "program": "",
+        "name": "SC_HS_100_STOP"
+    },
+    {
+        "id": "389dfeca03f8163f",
+        "type": "eth-ip out",
+        "z": "b97b856759bc1db1",
+        "x": 1060,
+        "y": 412,
+        "wires": [],
+        "endpoint": "03eb2e56b99b7047",
+        "variable": "SC_HS_100_REST",
+        "program": "",
+        "name": "SC_HS_100_REST"
+    },
+    {
+        "id": "b0c6a9c25b4782ef",
+        "type": "eth-ip out",
+        "z": "b97b856759bc1db1",
+        "x": 1060,
+        "y": 448,
+        "wires": [],
+        "endpoint": "03eb2e56b99b7047",
+        "variable": "SC_P1",
+        "program": "",
+        "name": "SC_P1"
+    },
+    {
+        "id": "e6e3c3a1cb9d752b",
+        "type": "function",
+        "z": "b97b856759bc1db1",
+        "x": 760,
+        "y": 440,
+        "wires": [
+            [
+                "82fa8e4e4ed52e6c"
+            ],
+            [
+                "c2e490aa2fba281a"
+            ],
+            [
+                "389dfeca03f8163f"
+            ],
+            [
+                "b0c6a9c25b4782ef"
+            ],
+            [
+                "95ad3408425bb045"
+            ]
+        ],
+        "name": "Validar y repartir escrituras",
+        "outputs": 5,
+        "func": "const TOPICO = '[ProyectoF]';\nconst PERMITIDOS = [\"SC_HS_100_START\", \"SC_HS_100_STOP\", \"SC_HS_100_REST\", \"SC_P1\"];\nconst TIPOS = {};\nconst p = msg.payload || {}, it = Array.isArray(p.items) ? p.items : [];\nconst out = PERMITIDOS.map(() => null); const hechos = [], malos = [];\nfor (const i of it) {\n  const tag = String((i && i.tag) || '').replace(TOPICO, '');\n  const k = PERMITIDOS.indexOf(tag);\n  if (k < 0) { malos.push(tag); continue; }\n  const val = TIPOS[tag] === 'num' ? Math.max(-128, Math.min(127, Math.round(Number(i.value) || 0))) : !!i.value;\n  out[k] = { payload: val }; hechos.push(tag + '=' + val);\n}\nconst ack = malos.length ? { payload: { ok: false, id: p.id, error: 'tags no permitidos: ' + malos.join(', ') } }\n                         : { payload: { ok: true, id: p.id, resumen: hechos.join(', ') } };\nnode.status({ fill: malos.length ? 'red' : 'blue', shape: 'dot', text: new Date().toLocaleTimeString('es-CO') + ' ' + (hechos.join(', ') || malos.join(', ')).slice(0, 50) });\nreturn out.concat([ack]);"
+    },
+    {
+        "id": "fbde1a0742866a36",
+        "type": "mqtt in",
+        "z": "b97b856759bc1db1",
+        "x": 200,
+        "y": 440,
+        "wires": [
+            [
+                "e6e3c3a1cb9d752b"
+            ]
+        ],
+        "name": "MQTT · escrituras del SCADA",
+        "topic": "celda/cainabel/plc/escribir",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "1ff7bfe7c60b96ee",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0
+    },
+    {
+        "id": "a27d62003e084a35",
+        "type": "comment",
+        "z": "b97b856759bc1db1",
+        "x": 300,
+        "y": 40,
+        "wires": [],
+        "name": "PUENTE SCADA: PLC ProyectoF (EtherNet/IP 127.0.0.1 slot 2) ↔ MQTT celda/cainabel",
+        "info": "Lee: SC_HS_100_*, SC_P1, SC_PP1, SC_PP2 y el estado de la planta (F_* de MainProgram).\nEscribe (solo desde el SCADA): SC_HS_100_START, SC_HS_100_STOP, SC_HS_100_REST, SC_P1.\nSi el endpoint marca error, revise que la tabla de variables coincida con los tags que existen en ProyectoF."
+    }
+]
